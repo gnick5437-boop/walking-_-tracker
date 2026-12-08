@@ -51,14 +51,23 @@ jobs:
       - name: Enable Core Library Desugaring
         run: |
           python3 -c '
-          import glob
+          import glob, re
           for p in glob.glob("android/app/build.gradle*"):
-              s = open(p).read()
-              if "coreLibraryDesugaringEnabled" not in s:
-                  s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true" if p.endswith(".kts") else "compileOptions {\n        coreLibraryDesugaringEnabled true")
+              s = open(p, "r", encoding="utf-8").read()
+              is_kts = p.endswith(".kts")
+              if "coreLibraryDesugaringEnabled" not in s and "isCoreLibraryDesugaringEnabled" not in s:
+                  flag = "isCoreLibraryDesugaringEnabled = true" if is_kts else "coreLibraryDesugaringEnabled true"
+                  if re.search(r"compileOptions\s*\{", s):
+                      s = re.sub(r"(compileOptions\s*\{)", r"\1\n        " + flag, s, count=1)
+                  else:
+                      s += f"\nandroid {{\n    compileOptions {{\n        {flag}\n    }}\n}}\n"
               if "desugar_jdk_libs" not in s:
-                  s = s.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")" if p.endswith(".kts") else "dependencies {\n    coreLibraryDesugaring '\''com.android.tools:desugar_jdk_libs:2.1.4'\''")
-              open(p, "w").write(s)
+                  dep = "coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")" if is_kts else "coreLibraryDesugaring '\''com.android.tools:desugar_jdk_libs:2.1.4'\''"
+                  if re.search(r"dependencies\s*\{", s):
+                      s = re.sub(r"(dependencies\s*\{)", r"\1\n    " + dep, s, count=1)
+                  else:
+                      s += f"\ndependencies {{\n    {dep}\n}}\n"
+              open(p, "w", encoding="utf-8").write(s)
           '
 
       - name: Build APK
@@ -69,3 +78,16 @@ jobs:
         with:
           name: walking-tracker-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+
+
+
+
+
+
+
+
+
+
+
+          
