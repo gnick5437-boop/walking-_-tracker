@@ -11,6 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fix tracker_service.dart return type
+        run: |
+          python3 -c '
+          p = "lib/services/tracker_service.dart"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("Future> loadRecords()", "Future> loadRecords()")
+          open(p, "w", encoding="utf-8").write(s)
+          '
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -78,7 +87,6 @@ jobs:
         with:
           name: walking-tracker-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
 
 
 
