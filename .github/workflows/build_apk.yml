@@ -10,15 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Fix tracker_service.dart return type
         run: |
           python3 -c '
+          import re
           p = "lib/services/tracker_service.dart"
           s = open(p, encoding="utf-8").read()
-          s = s.replace("Future> loadRecords()", "Future> loadRecords()")
+          fixed = "Future\x3cMap\x3cString, WalkRecord\x3e\x3e loadRecords()"
+          s = re.sub(r"Future\s*\x3e\s*loadRecords\s*\(\s*\)", fixed, s)
           open(p, "w", encoding="utf-8").write(s)
           '
+      
 
       - name: Setup Java
         uses: actions/setup-java@v4
